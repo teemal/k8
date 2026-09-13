@@ -112,6 +112,15 @@ spec:
     spec:
       securityContext:
         fsGroup: 1000
+      initContainers:
+        - name: take-config-ownership
+          image: busybox:latest
+          command: ["chown", "-R", "1000:1000", "/config"]
+          volumeMounts:
+            - mountPath: /config
+              name: prowlarr-config
+          securityContext:
+            runAsUser: 0
       containers:
         - name: prowlarr
           image: lscr.io/linuxserver/prowlarr:latest
@@ -133,7 +142,9 @@ spec:
               name: http
       volumes:
         - name: prowlarr-config
-          emptyDir: {}
+          hostPath:
+            path: /var/lib/prowlarr-config
+            type: DirectoryOrCreate
 ---
 apiVersion: v1
 kind: Service
