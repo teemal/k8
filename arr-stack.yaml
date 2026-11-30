@@ -79,7 +79,7 @@ spec:
             claimName: qbit-config-pvc
         - name: media-storage
           hostPath:
-            path: /media
+            path: /media/teemal/Media Machine
             type: Directory
 ---
 apiVersion: v1
@@ -209,7 +209,7 @@ spec:
       volumes:
         - name: media-storage
           hostPath:
-            path: /media
+            path: /media/teemal/Media Machine
             type: Directory
         - name: sonarr-config
           hostPath:
@@ -279,7 +279,7 @@ spec:
       volumes:
         - name: media-storage
           hostPath:
-            path: /media
+            path: /media/teemal/Media Machine
             type: Directory
         - name: radarr-config
           hostPath:
@@ -362,6 +362,7 @@ spec:
     - port: 5055
       targetPort: 5055
       name: http
+---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -404,7 +405,7 @@ spec:
             type: DirectoryOrCreate
         - name: media-storage
           hostPath:
-            path: /media
+            path: /media/teemal/Media Machine
             type: Directory
 ---
 apiVersion: v1

@@ -2,6 +2,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: qbittorrent-vpn
+  namespace: media-stack
 spec:
   replicas: 1
   selector:
@@ -13,7 +14,7 @@ spec:
         app: qbittorrent-vpn
     spec:
       containers:
-      # 1. Gluetun VPN Sidecar
+      # 1. Gluetun VPN Sidecar (Custom WireGuard for PIA)
       - name: gluetun
         image: qmcgaw/gluetun:latest
         securityContext:
@@ -24,29 +25,64 @@ spec:
         - name: devnettun
           mountPath: /dev/net/tun
         env:
-        - name: VPN_TYPE
-          value: openvpn
         - name: VPN_SERVICE_PROVIDER
           valueFrom:
             secretKeyRef:
-              name: cloudflare-secret
+              name: vpn-secret
               key: VPN_SERVICE_PROVIDER
-        - name: OPENVPN_USER
+        - name: VPN_TYPE
+          value: wireguard
+        - name: WIREGUARD_PRIVATE_KEY
           valueFrom:
             secretKeyRef:
-              name: cloudflare-secret
-              key: OPENVPN_USER
-        - name: OPENVPN_PASSWORD
+              name: vpn-secret
+              key: WIREGUARD_PRIVATE_KEY
+        - name: WIREGUARD_ADDRESSES
           valueFrom:
             secretKeyRef:
-              name: cloudflare-secret
-              key: OPENVPN_PASSWORD
-        - name: SERVER_COUNTRIES
+              name: vpn-secret
+              key: WIREGUARD_ADDRESSES
+        - name: WIREGUARD_ENDPOINT_IP
           valueFrom:
             secretKeyRef:
-              name: cloudflare-secret
-              key: SERVER_COUNTRIES
-      
+              name: vpn-secret
+              key: WIREGUARD_ENDPOINT_IP
+        - name: WIREGUARD_ENDPOINT_PORT
+          valueFrom:
+            secretKeyRef:
+              name: vpn-secret
+              key: WIREGUARD_ENDPOINT_PORT
+        - name: WIREGUARD_PUBLIC_KEY
+          valueFrom:
+            secretKeyRef:
+              name: vpn-secret
+              key: WIREGUARD_PUBLIC_KEY
+        - name: SERVER_NAMES
+          valueFrom:
+            secretKeyRef:
+              name: vpn-secret
+              key: SERVER_NAMES
+        - name: VPN_PORT_FORWARDING
+          value: "on"
+        - name: VPN_PORT_FORWARDING_PROVIDER
+          value: "private internet access"
+        - name: VPN_PORT_FORWARDING_USERNAME
+          valueFrom:
+            secretKeyRef:
+              name: vpn-secret
+              key: VPN_PORT_FORWARDING_USERNAME
+        - name: VPN_PORT_FORWARDING_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: vpn-secret
+              key: VPN_PORT_FORWARDING_PASSWORD
+        - name: VPN_PORT_FORWARDING_STATUS_FILE
+          value: "/tmp/gluetun/forwarded_port"
+        - name: DOT
+          value: "off"
+        - name: DNS_ADDRESS
+          value: "1.1.1.1"
+
       # 2. qBittorrent running alongside the VPN container
       - name: qbittorrent
         image: lscr.io/linuxserver/qbittorrent:latest
@@ -66,7 +102,7 @@ spec:
         - name: qbit-config
           mountPath: /config
         - name: media-storage
-          mountPath: /data
+          mountPath: /media/teemal/Media Machine
       volumes:
       - name: devnettun
         hostPath:
@@ -77,24 +113,14 @@ spec:
           claimName: qbit-config-pvc
       - name: media-storage
         hostPath:
-          path: /media  # <-- Update this to match your laptop's actual path
+          path: /media/teemal/Media Machine
           type: Directory
----
-apiVersion: v1
-kind: PersistentVolumeClaim
-metadata:
-  name: qbit-config-pvc
-spec:
-  accessModes:
-    - ReadWriteOnce
-  resources:
-    requests:
-      storage: 2Gi
 ---
 apiVersion: v1
 kind: Service
 metadata:
   name: qbittorrent-svc
+  namespace: media-stack
 spec:
   selector:
     app: qbittorrent-vpn
